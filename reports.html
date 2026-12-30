@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Reports - Pharmacy Management System</title>
+
+    <script>
+        const token = localStorage.getItem("token");
+        if (!token) {
+            window.location.replace("login.html");
+        }
+    </script>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+
+<header>
+    <h1>Pharmacy Management System</h1>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="medicines.html">Medicines</a>
+        <a href="add-medicine.html">Add Medicine</a>
+        <a href="inventory.html">Inventory</a>
+        <a href="sales.html">Sales</a>
+        <a href="reports.html">Reports</a>
+        <a href="about.html">About</a>
+    </nav>
+
+    <button onclick="logout()" style="float:right; margin:10px;">
+        Logout
+    </button>
+</header>
+
+<main class="hero">
+
+    <h2>Advanced Reports</h2>
+    <p>Analyze sales and profit with daily, monthly, yearly and custom date reports.</p>
+
+    <section class="features">
+        <div class="card">
+            <h3>Total Transactions</h3>
+            <p id="totalTransactions">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Items Sold</h3>
+            <p id="totalItems">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Sales</h3>
+            <p id="totalSales">৳0.00</p>
+        </div>
+
+        <div class="card">
+            <h3>Total Profit</h3>
+            <p id="totalProfit">N/A</p>
+        </div>
+    </section>
+
+    <section class="card">
+        <h3>Select Report Period</h3>
+
+        <select id="reportType" onchange="toggleCustomDates()">
+            <option value="daily">Daily Report</option>
+            <option value="monthly" selected>Monthly Report</option>
+            <option value="yearly">Yearly Report</option>
+            <option value="custom">Custom Date Range</option>
+        </select>
+
+        <div id="customDateFields" style="display:none; margin-top:15px;">
+
+            <label for="startDate">Start Date:</label>
+            <input type="date" id="startDate">
+
+            <br><br>
+
+            <label for="endDate">End Date:</label>
+            <input type="date" id="endDate">
+
+        </div>
+
+        <br><br>
+
+        <button onclick="loadReport()">Generate Report</button>
+        <button onclick="exportCSV()">Export CSV</button>
+        <button onclick="exportPDF()">Export PDF</button>
+
+        <p id="reportMessage"></p>
+    </section>
+
+    <section class="card">
+        <h3>Sales Report Chart</h3>
+        <canvas id="salesChart"></canvas>
+    </section>
+
+    <section class="card">
+        <h3>Report Details</h3>
+
+        <div style="overflow-x:auto;">
+            <table border="1" cellpadding="10" width="100%">
+                <thead>
+                    <tr>
+                        <th>Period</th>
+                        <th>Transactions</th>
+                        <th>Items Sold</th>
+                        <th>Total Sales</th>
+                        <th>Total Profit</th>
+                    </tr>
+                </thead>
+
+                <tbody id="reportTable">
+                    <tr>
+                        <td colspan="5">Loading report...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 Pharmacy Management System | Developed by Najia Akter Lubna</p>
+</footer>
+
+<script src="js/script.js"></script>
+<script src="js/login.js"></script>
+<script src="js/reports.js"></script>
+
+<script>
+    function toggleCustomDates() {
+        const reportType = document.getElementById("reportType").value;
+        const dateFields = document.getElementById("customDateFields");
+
+        dateFields.style.display =
+            reportType === "custom" ? "block" : "none";
+    }
+</script>
+
+</body>
+</html>
+

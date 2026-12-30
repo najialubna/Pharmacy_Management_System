@@ -5,6 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pharmacy Management System</title>
+    <script>
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        window.location.replace("login.html");
+    }
+</script>
 
     <link rel="stylesheet" href="css/style.css">
 
@@ -22,6 +29,7 @@
             <a href="add-medicine.html">Add Medicine</a>
             <a href="inventory.html">Inventory</a>
             <a href="sales.html">Sales</a>
+            <a href="reports.html">Reports</a>
             <a href="about.html">About</a>
         </nav>
         <button onclick="logout()" style="float:right; margin:10px;">
@@ -30,7 +38,22 @@
 
     </header>
 
+<section class="notifications-section">
 
+    <h2>🔔 Medicine Notifications</h2>
+
+    <div class="notification-summary">
+        <div class="card">
+            <h3>Active Alerts</h3>
+            <p id="notificationCount">0</p>
+        </div>
+    </div>
+
+    <div id="notificationList">
+        <p>Loading notifications...</p>
+    </div>
+
+</section>
     <section class="hero">
 
 

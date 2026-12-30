@@ -1,134 +1,147 @@
+const API_URL = "http://localhost:5000/api/medicines";
+
 const table = document.getElementById("medicineTable");
 
-if (table) {
+const authToken = localStorage.getItem("token");
+const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-    fetch("https://pharmacy-management-backend-sdqp.onrender.com/api/medicines")
-        .then(response => response.json())
-        .then(medicines => {
-
-            table.innerHTML = "";
-
-            medicines.forEach((medicine) => {
-
-                let imageHTML = "No Image";
-
-                if (medicine.image) {
-                    imageHTML = `
-                        <img
-                            src="/uploads/${medicine.image}"
-                            width="60"
-                            height="60"
-                            alt="Medicine Image"
-                            style="object-fit: cover; border-radius: 5px;">
-                    `;
-                }
-
-                table.innerHTML += `
-                    <tr>
-
-                        <td>
-                            ${imageHTML}
-                        </td>
-
-                        <td>${medicine.name}</td>
-
-                        <td>${medicine.category}</td>
-
-                        <td>${medicine.price} Tk</td>
-
-                        <td>${medicine.quantity}</td>
-
-                        <td>
-                            <button onclick="editMedicine(${medicine.id})">
-                                Edit
-                            </button>
-
-                            <button onclick="deleteMedicine(${medicine.id})">
-                                Delete
-                            </button>
-                        </td>
-
-                    </tr>
-                `;
-
-            });
-
-        })
-        .catch(error => {
-
-            console.log(error);
-            alert("Failed to Load Medicines");
-
-        });
+if (!authToken) {
+    window.location.replace("login.html");
 }
 
+function handleUnauthorized() {
+    alert("Session expired or invalid. Please login again.");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.replace("login.html");
+}
 
+async function loadMedicines() {
+    if (!table || !authToken) return;
 
-function searchMedicine() {
+    try {
+        const response = await fetch(API_URL, {
+            headers: {
+                "Authorization": "Bearer " + authToken
+            }
+        });
 
-    let input = document
-        .getElementById("search")
-        .value
-        .toLowerCase();
+        if (response.status === 401) {
+            handleUnauthorized();
+            return;
+        }
 
-    let rows = document.querySelectorAll("#medicineTable tr");
+        if (!response.ok) {
+            throw new Error("Failed to load medicines");
+        }
 
-    rows.forEach(function (row) {
+        const medicines = await response.json();
+        table.innerHTML = "";
 
-        if (row.cells.length > 1) {
+        medicines.forEach((medicine) => {
+            let imageHTML = "No Image";
 
-            let medicine = row.cells[1]
-                .textContent
-                .toLowerCase();
-
-            if (medicine.includes(input)) {
-                row.style.display = "";
-            } else {
-                row.style.display = "none";
+            if (medicine.image) {
+                imageHTML = `
+                    <img
+                       src="http://localhost:5000/uploads/${medicine.image}"
+                        width="60"
+                        height="60"
+                        alt="Medicine Image"
+                        style="object-fit: cover; border-radius: 5px;">
+                `;
             }
 
-        }
+            let actionHTML = "";
 
-    });
+            if (user.role === "admin") {
+                actionHTML = `
+                    <button onclick="editMedicine(${medicine.id})">Edit</button>
+                    <button onclick="deleteMedicine(${medicine.id})">Delete</button>
+                `;
+            } else if (user.role === "pharmacist") {
+                actionHTML = `
+                    <button onclick="editMedicine(${medicine.id})">Edit</button>
+                `;
+            } else if (user.role === "cashier") {
+                actionHTML = "View Only";
+            }
 
+            table.innerHTML += `
+                <tr>
+                    <td>${imageHTML}</td>
+                    <td>${medicine.name}</td>
+                    <td>${medicine.category}</td>
+                    <td>${medicine.price} Tk</td>
+                    <td>${medicine.quantity}</td>
+                    <td>${actionHTML}</td>
+                </tr>
+            `;
+        });
+
+    } catch (error) {
+        console.log(error);
+        alert("Failed to Load Medicines");
+    }
 }
 
+function searchMedicine() {
+    const input = document
+        .getElementById("search")
+        .value.toLowerCase();
 
+    const rows = document.querySelectorAll("#medicineTable tr");
+
+    rows.forEach((row) => {
+        const medicine = row.cells[1]?.textContent.toLowerCase() || "";
+        row.style.display = medicine.includes(input) ? "" : "none";
+    });
+}
 
 async function deleteMedicine(id) {
-
-    if (confirm("Are you sure you want to delete this medicine?")) {
-
-        try {
-
-            const response = await fetch(
-                `https://pharmacy-management-backend-sdqp.onrender.com/api/medicines/${id}`,
-                {
-                    method: "DELETE"
-                }
-            );
-
-            const data = await response.json();
-
-            alert(data.message);
-
-            location.reload();
-
-        } catch (error) {
-
-            console.log(error);
-
-            alert("Delete Failed");
-
-        }
-
+    if (user.role !== "admin") {
+        alert("You do not have permission.");
+        return;
     }
 
+    if (!confirm("Are you sure you want to delete this medicine?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/${id}`, {
+            method: "DELETE",
+            headers: {
+                "Authorization": "Bearer " + authToken
+            }
+        });
+
+        if (response.status === 401) {
+            handleUnauthorized();
+            return;
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            alert(data.message || "Delete Failed");
+            return;
+        }
+
+        alert(data.message);
+        loadMedicines();
+
+    } catch (error) {
+        console.log(error);
+        alert("Delete Failed");
+    }
 }
 
-
-
 async function editMedicine(id) {
+    if (!["admin", "pharmacist"].includes(user.role)) {
+        alert("You do not have permission.");
+        return;
+    }
 
     const name = prompt("Medicine Name");
     if (name === null) return;
@@ -149,11 +162,20 @@ async function editMedicine(id) {
     if (expiry_date === null) return;
 
     try {
+        const getResponse = await fetch(API_URL, {
+            headers: {
+                "Authorization": "Bearer " + authToken
+            }
+        });
 
-        // First get existing medicine
-        const getResponse = await fetch(
-            `https://pharmacy-management-backend-sdqp.onrender.com/api/medicines`
-        );
+        if (getResponse.status === 401) {
+            handleUnauthorized();
+            return;
+        }
+
+        if (!getResponse.ok) {
+            throw new Error("Failed to get medicine data");
+        }
 
         const medicines = await getResponse.json();
 
@@ -161,49 +183,49 @@ async function editMedicine(id) {
             medicine => medicine.id == id
         );
 
-        const image = existingMedicine
-            ? existingMedicine.image
-            : null;
+        if (!existingMedicine) {
+            alert("Medicine not found");
+            return;
+        }
 
+        const response = await fetch(`${API_URL}/${id}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + authToken
+            },
+            body: JSON.stringify({
+                name,
+                category,
+                company,
+                price,
+                quantity,
+                expiry_date,
+                image: existingMedicine.image
+            })
+        });
 
-        // Update medicine
-        const response = await fetch(
-            `https://pharmacy-management-backend-sdqp.onrender.com/api/medicines/${id}`,
-            {
-
-                method: "PUT",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-
-                    name,
-                    category,
-                    company,
-                    price,
-                    quantity,
-                    expiry_date,
-                    image
-
-                })
-
-            }
-        );
+        if (response.status === 401) {
+            handleUnauthorized();
+            return;
+        }
 
         const data = await response.json();
 
-        alert(data.message);
+        if (!response.ok) {
+            alert(data.message || "Update Failed");
+            return;
+        }
 
-        location.reload();
+        alert(data.message);
+        loadMedicines();
 
     } catch (error) {
-
         console.log(error);
-
         alert("Update Failed");
-
     }
-
 }
+
+loadMedicines();
+
+console.log("Token being used:", authToken);

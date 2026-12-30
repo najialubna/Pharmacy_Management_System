@@ -1,0 +1,9 @@
+node_modules/
+Backend/node_modules/
+.env
+Backend/.env
+coverage/
+Backend/coverage/
+Backend/uploads/*
+*.log
+.DS_Store

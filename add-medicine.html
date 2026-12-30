@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,6 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Add Medicine - Pharmacy Management System</title>
+
+    <script>
+        if (!localStorage.getItem("token")) {
+            window.location.href = "login.html";
+        }
+    </script>
 
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -19,6 +26,7 @@
         <a href="add-medicine.html">Add Medicine</a>
         <a href="inventory.html">Inventory</a>
         <a href="sales.html">Sales</a>
+        <a href="reports.html">Reports</a>
         <a href="about.html">About</a>
     </nav>
 
@@ -26,75 +34,52 @@
 
     <form id="medicineForm">
 
-        <input
-            type="text"
-            id="name"
-            placeholder="Medicine Name"
+        <input type="text" id="name"
+            placeholder="Medicine Name" required>
+        <br><br>
+
+        <input type="text" id="category"
+            placeholder="Category" required>
+        <br><br>
+
+        <input type="text" id="company"
+            placeholder="Company" required>
+        <br><br>
+
+        <label>Purchase Price:</label>
+        <input type="number" id="purchase_price"
+            placeholder="Purchase Price" min="0.01"
+            step="0.01" required>
+        <br><br>
+
+        <label>Selling Price:</label>
+        <input type="number" id="price"
+            placeholder="Selling Price" min="0.01"
+            step="0.01" required>
+        <br><br>
+
+        <input type="number" id="quantity"
+            placeholder="Quantity" min="0"
             required>
-
         <br><br>
 
-        <input
-            type="text"
-            id="category"
-            placeholder="Category"
-            required>
-
+        <label>Expiry Date:</label>
+        <input type="date" id="expiry" required>
         <br><br>
 
-        <input
-            type="text"
-            id="company"
-            placeholder="Company"
-            required>
-
+        <label for="image">Medicine Image:</label>
         <br><br>
 
-        <input
-            type="number"
-            id="price"
-            placeholder="Price"
-            required>
-
+        <input type="file" id="image" accept="image/*">
         <br><br>
 
-        <input
-            type="number"
-            id="quantity"
-            placeholder="Quantity"
-            required>
-
-        <br><br>
-
-        <input
-            type="date"
-            id="expiry"
-            required>
-
-        <br><br>
-
-        <!-- Medicine Image -->
-        <label for="image">
-            Medicine Image:
-        </label>
-
-        <br><br>
-
-        <input
-            type="file"
-            id="image"
-            accept="image/*">
-
-        <br><br>
-
-        <button type="submit">
-            Add Medicine
-        </button>
+        <button type="submit">Add Medicine</button>
 
     </form>
 
     <p>
-        © 2026 Pharmacy Management System | Developed by Najia Akter Lubna
+        © 2026 Pharmacy Management System |
+        Developed by Najia Akter Lubna
     </p>
 
     <script src="js/add-medicine.js"></script>

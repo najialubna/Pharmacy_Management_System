@@ -1,33 +1,36 @@
+
 const form = document.getElementById("medicineForm");
 
 if (form) {
-
     form.addEventListener("submit", async function (e) {
-
         e.preventDefault();
 
-        try {
+        const token = localStorage.getItem("token");
 
+        if (!token) {
+            alert("Please Login First");
+            window.location.href = "login.html";
+            return;
+        }
+
+        try {
             const imageInput = document.getElementById("image");
             const imageFile = imageInput.files[0];
 
             let imageName = null;
 
-
-            
+            // Image Upload
             if (imageFile) {
-
                 const formData = new FormData();
-
                 formData.append("image", imageFile);
 
-                const uploadResponse = await fetch(
-                    "/api/upload",
-                    {
-                        method: "POST",
-                        body: formData
-                    }
-                );
+                const uploadResponse = await fetch("/api/upload", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: formData
+                });
 
                 const uploadData = await uploadResponse.json();
 
@@ -39,66 +42,62 @@ if (form) {
                 imageName = uploadData.image;
             }
 
-
-            
+            // Medicine Data
             const medicine = {
-
                 name: document.getElementById("name").value,
-
                 category: document.getElementById("category").value,
-
                 company: document.getElementById("company").value,
 
-                price: document.getElementById("price").value,
+                purchase_price: Number(
+                    document.getElementById("purchase_price").value
+                ),
 
-                quantity: document.getElementById("quantity").value,
+                price: Number(
+                    document.getElementById("price").value
+                ),
+
+                quantity: Number(
+                    document.getElementById("quantity").value
+                ),
 
                 expiry_date: document.getElementById("expiry").value,
-
                 image: imageName
             };
 
-
-            
-            const response = await fetch(
-                "/api/medicines",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify(medicine)
-                }
-            );
-
-
-            const data = await response.json();
-
-
-            if (!response.ok) {
-
-                alert(data.message || "Failed to add medicine");
-
+            if (
+                medicine.purchase_price <= 0 ||
+                medicine.price <= 0 ||
+                medicine.quantity < 0
+            ) {
+                alert("Please enter valid price and quantity.");
                 return;
             }
 
-
             
+            const response = await fetch("/api/medicines", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify(medicine)
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.message || "Failed to add medicine");
+                return;
+            }
+
             alert(data.message || "Medicine added successfully");
 
             form.reset();
 
-
         } catch (error) {
-
-            console.log(error);
-
+            console.error(error);
             alert("Failed to Connect Backend");
-
         }
-
     });
-
 }
+
