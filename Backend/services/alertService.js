@@ -30,14 +30,18 @@ function getDateString(value) {
 
 function getDaysDifference(expiryDate) {
     const today = new Date();
+
     const todayString =
         `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
     const todayDate = new Date(`${todayString}T00:00:00Z`);
     const expiry = new Date(`${expiryDate}T00:00:00Z`);
 
-    return Math.floor((expiry - todayDate) / (1000 * 60 * 60 * 24));
+    return Math.floor(
+        (expiry - todayDate) / (1000 * 60 * 60 * 24)
+    );
 }
+
 async function sendAlertEmail(alert) {
     if (
         !process.env.SMTP_USER ||
@@ -52,7 +56,6 @@ async function sendAlertEmail(alert) {
         host: process.env.SMTP_HOST || "smtp.gmail.com",
         port: Number(process.env.SMTP_PORT || 465),
         secure: Number(process.env.SMTP_PORT || 465) === 465,
-
         auth: {
             user: process.env.SMTP_USER,
             pass: process.env.SMTP_PASS
@@ -67,7 +70,7 @@ async function sendAlertEmail(alert) {
             text: `
 Medicine Alert
 
-Medicine: ${alert.medicine_id}
+Medicine: ${alert.medicine_name}
 Alert Type: ${alert.alert_type}
 
 Message: ${alert.message}
@@ -80,9 +83,12 @@ Message: ${alert.message}
         console.error("Email Sending Failed:", error.message);
     }
 }
+
 async function checkMedicineAlerts() {
     try {
-        const medicines = await query("SELECT * FROM medicines");
+        const medicines = await query(
+            "SELECT * FROM medicines"
+        );
 
         const activeAlerts = await query(
             "SELECT * FROM notifications WHERE status = 'active'"
@@ -92,7 +98,7 @@ async function checkMedicineAlerts() {
 
         for (const medicine of medicines) {
 
-            
+            // LOW STOCK ALERT
             if (
                 medicine.quantity !== null &&
                 Number(medicine.quantity) <= LOW_STOCK_THRESHOLD
@@ -101,13 +107,14 @@ async function checkMedicineAlerts() {
                     `${medicine.id}:LOW_STOCK`,
                     {
                         medicine_id: medicine.id,
+                        medicine_name: medicine.name,
                         alert_type: "LOW_STOCK",
                         message: `${medicine.name} has only ${medicine.quantity} units remaining.`
                     }
                 );
             }
 
-            
+            // EXPIRY ALERT
             const expiryDate = getDateString(medicine.expiry_date);
 
             if (expiryDate) {
@@ -118,15 +125,18 @@ async function checkMedicineAlerts() {
                         `${medicine.id}:EXPIRED`,
                         {
                             medicine_id: medicine.id,
+                            medicine_name: medicine.name,
                             alert_type: "EXPIRED",
                             message: `${medicine.name} has expired.`
                         }
                     );
+
                 } else if (daysLeft <= EXPIRY_ALERT_DAYS) {
                     desiredAlerts.set(
                         `${medicine.id}:EXPIRY_SOON`,
                         {
                             medicine_id: medicine.id,
+                            medicine_name: medicine.name,
                             alert_type: "EXPIRY_SOON",
                             message: `${medicine.name} will expire in ${daysLeft} days.`
                         }
@@ -135,16 +145,20 @@ async function checkMedicineAlerts() {
             }
         }
 
-        const activeKeys = new Set(
-            activeAlerts.map(
-                alert => `${alert.medicine_id}:${alert.alert_type}`
-            )
-        );
+        const activeMap = new Map();
 
-        
+        for (const alert of activeAlerts) {
+            const key = `${alert.medicine_id}:${alert.alert_type}`;
+            activeMap.set(key, alert);
+        }
+
+        // CREATE NEW ALERT OR UPDATE EXISTING MESSAGE
         for (const [key, alert] of desiredAlerts) {
 
-            if (!activeKeys.has(key)) {
+            const existingAlert = activeMap.get(key);
+
+            if (!existingAlert) {
+
                 await query(
                     `INSERT INTO notifications
                     (medicine_id, alert_type, message)
@@ -157,15 +171,39 @@ async function checkMedicineAlerts() {
                 );
 
                 console.log("New Alert:", alert.message);
+
                 await sendAlertEmail(alert);
+
+            } else {
+
+                // Update old message without changing Read status
+                if (existingAlert.message !== alert.message) {
+
+                    await query(
+                        `UPDATE notifications
+                         SET message = ?
+                         WHERE id = ?`,
+                        [
+                            alert.message,
+                            existingAlert.id
+                        ]
+                    );
+
+                    console.log(
+                        "Alert Message Updated:",
+                        alert.message
+                    );
+                }
             }
         }
 
-    
+        // RESOLVE ALERTS THAT ARE NO LONGER NEEDED
         for (const alert of activeAlerts) {
+
             const key = `${alert.medicine_id}:${alert.alert_type}`;
 
             if (!desiredAlerts.has(key)) {
+
                 await query(
                     `UPDATE notifications
                      SET status = 'resolved',
@@ -192,3 +230,4 @@ async function checkMedicineAlerts() {
 }
 
 module.exports = { checkMedicineAlerts };
+

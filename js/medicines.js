@@ -1,3 +1,4 @@
+
 const API_URL = "http://localhost:5000/api/medicines";
 
 const table = document.getElementById("medicineTable");
@@ -15,6 +16,7 @@ function handleUnauthorized() {
     localStorage.removeItem("user");
     window.location.replace("login.html");
 }
+
 
 async function loadMedicines() {
     if (!table || !authToken) return;
@@ -44,7 +46,7 @@ async function loadMedicines() {
             if (medicine.image) {
                 imageHTML = `
                     <img
-                       src="http://localhost:5000/uploads/${medicine.image}"
+                        src="http://localhost:5000/uploads/${medicine.image}"
                         width="60"
                         height="60"
                         alt="Medicine Image"
@@ -72,7 +74,7 @@ async function loadMedicines() {
                     <td>${imageHTML}</td>
                     <td>${medicine.name}</td>
                     <td>${medicine.category}</td>
-                    <td>${medicine.price} Tk</td>
+                    <td>${Number(medicine.price).toFixed(2)} Tk</td>
                     <td>${medicine.quantity}</td>
                     <td>${actionHTML}</td>
                 </tr>
@@ -85,6 +87,7 @@ async function loadMedicines() {
     }
 }
 
+// Search Medicine
 function searchMedicine() {
     const input = document
         .getElementById("search")
@@ -97,6 +100,7 @@ function searchMedicine() {
         row.style.display = medicine.includes(input) ? "" : "none";
     });
 }
+
 
 async function deleteMedicine(id) {
     if (user.role !== "admin") {
@@ -137,29 +141,12 @@ async function deleteMedicine(id) {
     }
 }
 
+
 async function editMedicine(id) {
     if (!["admin", "pharmacist"].includes(user.role)) {
         alert("You do not have permission.");
         return;
     }
-
-    const name = prompt("Medicine Name");
-    if (name === null) return;
-
-    const category = prompt("Category");
-    if (category === null) return;
-
-    const company = prompt("Company");
-    if (company === null) return;
-
-    const price = prompt("Price");
-    if (price === null) return;
-
-    const quantity = prompt("Quantity");
-    if (quantity === null) return;
-
-    const expiry_date = prompt("Expiry Date (YYYY-MM-DD)");
-    if (expiry_date === null) return;
 
     try {
         const getResponse = await fetch(API_URL, {
@@ -188,21 +175,84 @@ async function editMedicine(id) {
             return;
         }
 
+        const name = prompt(
+            "Medicine Name",
+            existingMedicine.name
+        );
+        if (name === null) return;
+
+        const category = prompt(
+            "Category",
+            existingMedicine.category || ""
+        );
+        if (category === null) return;
+
+        const company = prompt(
+            "Company",
+            existingMedicine.company || ""
+        );
+        if (company === null) return;
+
+        const purchase_price = prompt(
+            "Purchase Price",
+            existingMedicine.purchase_price || 0
+        );
+        if (purchase_price === null) return;
+
+        const price = prompt(
+            "Selling Price",
+            existingMedicine.price
+        );
+        if (price === null) return;
+
+        const quantity = prompt(
+            "Quantity",
+            existingMedicine.quantity
+        );
+        if (quantity === null) return;
+
+        const expiry_date = prompt(
+            "Expiry Date (YYYY-MM-DD)",
+            existingMedicine.expiry_date
+                ? String(existingMedicine.expiry_date).slice(0, 10)
+                : ""
+        );
+        if (expiry_date === null) return;
+
+        const medicine = {
+            name: name.trim(),
+            category: category.trim(),
+            company: company.trim(),
+            purchase_price: Number(purchase_price),
+            price: Number(price),
+            quantity: Number(quantity),
+            expiry_date: expiry_date,
+            image: existingMedicine.image
+        };
+
+        if (
+            !medicine.name ||
+            !medicine.category ||
+            !medicine.company ||
+            !Number.isFinite(medicine.purchase_price) ||
+            medicine.purchase_price < 0 ||
+            !Number.isFinite(medicine.price) ||
+            medicine.price <= 0 ||
+            !Number.isInteger(medicine.quantity) ||
+            medicine.quantity < 0 ||
+            !medicine.expiry_date
+        ) {
+            alert("Please enter valid medicine information.");
+            return;
+        }
+
         const response = await fetch(`${API_URL}/${id}`, {
             method: "PUT",
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": "Bearer " + authToken
             },
-            body: JSON.stringify({
-                name,
-                category,
-                company,
-                price,
-                quantity,
-                expiry_date,
-                image: existingMedicine.image
-            })
+            body: JSON.stringify(medicine)
         });
 
         if (response.status === 401) {
@@ -217,7 +267,8 @@ async function editMedicine(id) {
             return;
         }
 
-        alert(data.message);
+        alert(data.message || "Medicine Updated Successfully");
+
         loadMedicines();
 
     } catch (error) {
@@ -226,6 +277,7 @@ async function editMedicine(id) {
     }
 }
 
+
 loadMedicines();
 
-console.log("Token being used:", authToken);
+console.log("Medicines Module Loaded");
